@@ -1,0 +1,21 @@
+{
+  "name": "opencode-server-icon",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Per-server icons/prefixes for OpenCode V2 session titles, TUI sidebar and Desktop GUI.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tui": "./src/tui.tsx",
+    "./gui-experimental": "./src/gui/plugin.toml",
+    "./rpc": "./src/rpc.ts"
+  },
+  "files": ["src"],
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  }
+}

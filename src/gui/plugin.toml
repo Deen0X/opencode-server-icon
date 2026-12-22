@@ -1,0 +1,11 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "server-icon"
+name = "Server Icon"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Per-server icons in the session list"
+capabilities = ["network", "server-rpc"]
+
+[[stores]]
+name = "server-icons"
