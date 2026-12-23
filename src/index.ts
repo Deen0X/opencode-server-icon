@@ -4,12 +4,10 @@ import { ServerIcon } from "./rpc.js"
 /**
  * Server part of the plugin.
  *
- * - Derives this machine's prefix from MACHINE_PREFIX or os.hostname().
- * - Prefixes every auto-generated session title with that prefix via the
- *   `title` hook (an auxiliary model call, never the main agent).
- * - Persists the prefix in ctx.storage under "serverIcon" so the GUI/TUI
- *   parts can read it, and exposes it through a typed RPC.
- * - Registers a `/servericon` command that changes the prefix at hot.
+ * - Resolves the prefix from persistent ctx.storage > MACHINE_PREFIX > 🖥️.
+ * - Sets a prefixed title once on the first prompt (fallback) and prefixes
+ *   generated titles via the `http.response` hook (kind === "title").
+ * - Exposes get/set/renameAll/check/listMissing through a typed RPC.
  */
 export default Plugin.define({
   id: "server-icon",
@@ -24,23 +22,23 @@ export default Plugin.define({
     // Persist so the assignment survives OpenCode restarts.
     await ctx.storage.set("serverIcon", { icon: current })
 
-    // Fallback: give the session a prefixed title immediately on the first
-    // prompt. Some models/providers never return a generated title, so the
-    // `http.response` hook below would have nothing to prefix. Setting the
-    // title here guarantees every new session shows `💻 <prompt>` right away.
-    // If OpenCode later generates a title, the HTTP hook prefixes that too.
+    // Fallback: give the session a prefixed title only on its FIRST prompt,
+    // when it still has no title. Some models/providers never return a
+    // generated title, so the `http.response` hook below would have nothing to
+    // prefix. Once the session has any title (generated or user-renamed), never
+    // touch it again: the title must stay stable across messages.
     const promptRegistration = await ctx.session.hook("prompt", async (event) => {
       try {
-        const currentSession = await ctx.session.get({ sessionID: event.sessionID })
+        const session = (await ctx.session.get({ sessionID: event.sessionID })) as
+          | { title?: string; data?: { title?: string } }
+          | undefined
+        const existing = session?.title?.trim() || session?.data?.title?.trim()
+        if (existing) return
         const text = (event.prompt?.text ?? "").trim().replace(/\s+/g, " ")
-        if (text && (!currentSession?.data?.title || currentSession.data.title.trim() === "")) {
-          await ctx.session.update({
-            sessionID: event.sessionID,
-            title: `${current} ${text.slice(0, 80)}`,
-          })
-        } else if (!text && (!currentSession?.data?.title || currentSession.data.title.trim() === "")) {
-          await ctx.session.update({ sessionID: event.sessionID, title: `${current} Nueva sesión` })
-        }
+        await ctx.session.update({
+          sessionID: event.sessionID,
+          title: `${current} ${text ? text.slice(0, 80) : "Nueva sesión"}`,
+        })
       } catch {
         // Best effort; never block prompt admission.
       }
@@ -115,10 +113,6 @@ export default Plugin.define({
       // Prefix every existing session title that does not already start with
       // the given icon. Runs inside the server, so the emoji travels as a
       // JSON Unicode escape and never passes through a shell's codepage.
-      debug: async () => {
-        const page = await ctx.session.list({ directory: ctx.location.directory, limit: 5 })
-        return { info: JSON.stringify(page).slice(0, 800) }
-      },
       check: async () => {
         const page = await ctx.session.list({ limit: 100 })
         const sessions = (page?.data ?? []) as Array<{ title?: string }>

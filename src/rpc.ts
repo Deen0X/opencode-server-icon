@@ -43,15 +43,6 @@ export const ServerIcon = Rpc.define({
         additionalProperties: false,
       },
     },
-    debug: {
-      input: { type: "object", additionalProperties: false },
-      output: {
-        type: "object",
-        properties: { info: { type: "string" } },
-        required: ["info"],
-        additionalProperties: false,
-      },
-    },
     check: {
       input: { type: "object", additionalProperties: false },
       output: {
